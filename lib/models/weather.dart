@@ -12,6 +12,35 @@ extension DayPartName on DayPart {
   String get asset => name;
 }
 
+
+class DailyForecast {
+  final DateTime date;
+  final int weatherCode;
+  final double tempMaxC;
+  const DailyForecast({required this.date, required this.weatherCode, required this.tempMaxC});
+  Map<String, dynamic> toJson() => {'date': date.toIso8601String(), 'weatherCode': weatherCode,
+    'daily': daily.map((d) => d.toJson()).toList(), 'tempMaxC': tempMaxC};
+  factory DailyForecast.fromJson(Map<String, dynamic> j) => DailyForecast(
+    date: DateTime.parse(j['date'] as String),
+    weatherCode: (j['weatherCode'] as num).toInt(),
+    tempMaxC: (j['tempMaxC'] as num).toDouble(),
+  );
+}
+
+String wmoToGoogleIcon(int code, {bool isNight = false}) {
+  if (code == 0 || code == 1) return isNight ? 'clear_night.png' : 'sunny.png';
+  if (code == 2) return isNight ? 'partly_cloudy_night.png' : 'partly_cloudy.png';
+  if (code == 3) return 'cloudy.png';
+  if (code == 45 || code == 48) return 'haze_fog_dust_smoke.png';
+  if (code >= 51 && code <= 57) return 'drizzle.png';
+  if (code >= 61 && code <= 67) return 'showers_rain.png';
+  if (code >= 71 && code <= 77) return 'heavy_snow.png';
+  if (code >= 80 && code <= 82) return 'heavy_rain.png';
+  if (code == 85 || code == 86) return 'snow_showers_snow.png';
+  if (code >= 95) return 'strong_tstorms.png';
+  return 'cloudy.png';
+}
+
 class WeatherData {
   final WeatherCondition condition;
   final int weatherCode;
@@ -24,6 +53,7 @@ class WeatherData {
 
   final int? utcOffsetSeconds;
   final DateTime fetchedAt;
+  final List<DailyForecast> daily;
 
   const WeatherData({
     required this.condition,
@@ -35,6 +65,7 @@ class WeatherData {
     required this.sunset,
     required this.utcOffsetSeconds,
     required this.fetchedAt,
+    this.daily = const [],
   });
 
   DateTime get localTime {
@@ -63,6 +94,7 @@ class WeatherData {
   Map<String, dynamic> toJson() => {
         'condition': condition.name,
         'weatherCode': weatherCode,
+    'daily': daily.map((d) => d.toJson()).toList(),
         'temperatureC': temperatureC,
         'tempMaxC': tempMaxC,
         'tempMinC': tempMinC,
@@ -82,6 +114,7 @@ class WeatherData {
         sunset: _parseOrNull(json['sunset']),
         utcOffsetSeconds: (json['utcOffsetSeconds'] as num?)?.toInt(),
         fetchedAt: DateTime.parse(json['fetchedAt'] as String),
+      daily: (json['daily'] as List?)?.map((e) => DailyForecast.fromJson(Map<String, dynamic>.from(e))).toList() ?? const [],
       );
 
   static DateTime? _parseOrNull(Object? v) =>

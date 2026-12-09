@@ -1,22 +1,14 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
 import '../models/settings.dart';
 import '../models/weather.dart';
 import 'foreground.dart';
 
 class WeatherOverlay extends StatefulWidget {
-  const WeatherOverlay({
-    super.key,
-    required this.weather,
-    required this.settings,
-  });
-
+  const WeatherOverlay({super.key, required this.weather, required this.settings});
   final WeatherData? weather;
   final Settings settings;
-
   @override
   State<WeatherOverlay> createState() => _WeatherOverlayState();
 }
@@ -58,116 +50,115 @@ class _WeatherOverlayState extends State<WeatherOverlay>
     final fmt = widget.settings.hourFormat == ClockFormat.h12
         ? DateFormat.jm()
         : DateFormat.Hm();
-    final now = widget.weather?.localTime ?? DateTime.now();
-    return fmt.format(now);
+    return fmt.format(DateTime.now());
   }
 
-  String get _date {
-    final now = widget.weather?.localTime ?? DateTime.now();
-    return DateFormat.MMMEd().format(now);
+  String _formatTemp(double celsius) {
+    final val = widget.settings.tempUnit == TempUnit.fahrenheit
+        ? (celsius * 9 / 5) + 32
+        : celsius;
+    return '${val.round()}°';
   }
 
-  String _summary(WeatherData w) {
-    final s = widget.settings;
-    final hl = (w.tempMaxC != null && w.tempMinC != null)
-        ? ' · ↑${s.formatTemp(w.tempMaxC!)} ↓${s.formatTemp(w.tempMinC!)}'
-        : '';
-    return '${w.description}$hl';
+  Widget _buildForecastSlot(String label, String iconFile, String tempText, List<Shadow> shadows) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.8,
+              shadows: shadows,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Image.asset(
+                'assets/weather_icons/$iconFile',
+                width: 34,
+                height: 34,
+                errorBuilder: (_, __, ___) => const Icon(Icons.wb_sunny, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                tempText,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w400,
+                  height: 1.0,
+                  shadows: shadows,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.settings;
     final w = widget.weather;
-    final showWeather = s.showWeather && w != null;
-    if (!s.showClock && !s.showDate && !showWeather) {
-      return const SizedBox.shrink();
+    const shadows = [
+      Shadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 2)),
+    ];
+
+    final List<Widget> slots = [];
+    if (w != null) {
+      final isNight = w.dayPart == DayPart.night;
+      slots.add(_buildForecastSlot(
+        'NOW',
+        wmoToGoogleIcon(w.weatherCode, isNight: isNight),
+        _formatTemp(w.temperatureC),
+        shadows,
+      ));
+
+      for (int i = 1; i < w.daily.length && i <= 2; i++) {
+        final d = w.daily[i];
+        final dayLabel = DateFormat('EEE').format(d.date).toUpperCase();
+        slots.add(_buildForecastSlot(
+          dayLabel,
+          wmoToGoogleIcon(d.weatherCode, isNight: false),
+          _formatTemp(d.tempMaxC),
+          shadows,
+        ));
+      }
     }
-    final stale = w?.isStale ?? false;
-    final tempColor = stale ? Colors.white.withValues(alpha: 0.6) : Colors.white;
-    final summaryColor =
-        stale ? Colors.white.withValues(alpha: 0.45) : Colors.white70;
-    final shadow = s.textShadows;
-    final tv =
-        MediaQuery.navigationModeOf(context) == NavigationMode.directional;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final h = constraints.maxHeight;
-        final scale = s.overlayScale;
-        final tempBase = (h * 0.075).clamp(16.0, tv ? 22.0 : 30.0);
-        final timeSize = (h * 0.16).clamp(28.0, tv ? 46.0 : 72.0) * scale;
-        final tempSize = tempBase * scale;
-        final summarySize = (tempBase * 0.7).clamp(12.0, 22.0) * scale;
-        final pad = (h * 0.06).clamp(16.0, tv ? 22.0 : 32.0);
-
-        return SafeArea(
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Padding(
-              padding: EdgeInsets.all(pad),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (s.showClock)
-                    Text(
-                      _time,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: timeSize,
-                        fontWeight: FontWeight.w300,
-                        height: 1.0,
-                        shadows: shadow,
-                      ),
-                    ),
-                  if (s.showDate)
-                    Padding(
-                      padding: EdgeInsets.only(
-                          top: s.showClock ? pad * 0.15 : 0),
-                      child: Text(
-                        _date,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: tempSize,
-                          fontWeight: FontWeight.w400,
-                          shadows: shadow,
-                        ),
-                      ),
-                    ),
-                  if (showWeather)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          s.formatTempWithUnit(w.temperatureC),
-                          style: TextStyle(
-                            color: tempColor,
-                            fontSize: tempSize,
-                            fontWeight: FontWeight.w500,
-                            shadows: shadow,
-                          ),
-                        ),
-                        SizedBox(width: pad * 0.4),
-                        Text(
-                          _summary(w),
-                          style: TextStyle(
-                            color: summaryColor,
-                            fontSize: summarySize,
-                            fontWeight: FontWeight.w400,
-                            shadows: shadow,
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
+    return Positioned(
+      left: 36,
+      bottom: 32,
+      child: IgnorePointer(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              _time,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 72,
+                fontWeight: FontWeight.w300,
+                height: 0.95,
+                letterSpacing: -1.5,
+                shadows: shadows,
               ),
             ),
-          ),
-        );
-      },
+            const SizedBox(width: 12),
+            ...slots,
+          ],
+        ),
+      ),
     );
   }
 }

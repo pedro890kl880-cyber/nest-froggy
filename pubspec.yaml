@@ -85,7 +85,8 @@ flutter:
   uses-material-design: true
 
   assets:
-      - assets/app_icon.png
+      - assets/
+    - assets/weather_icons/app_icon.png
       - assets/fields_day_cloudy_bg.webp
       - assets/fields_day_hazy_bg.webp
       - assets/fields_day_rainy_bg.webp

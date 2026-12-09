@@ -18,7 +18,7 @@ class WeatherService {
       'daily':
           'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset',
       'timezone': 'auto',
-      'forecast_days': '1',
+      'forecast_days': '3',
     });
 
     final resp = await _client.get(uri).timeout(const Duration(seconds: 15));
@@ -34,7 +34,21 @@ class WeatherService {
 
     final daily = body['daily'] as Map<String, dynamic>?;
     final code = (current['weather_code'] as num).toInt();
+    
+    final List<DailyForecast> dailyList = [];
+    final times = daily?['time'] as List?;
+    final codes = daily?['weather_code'] as List?;
+    final maxs = daily?['temperature_2m_max'] as List?;
+    if (times != null && codes != null && maxs != null) {
+      for (int i = 0; i < times.length && i < 3; i++) {
+        final d = DateTime.tryParse(times[i].toString());
+        if (d != null && codes[i] is num && maxs[i] is num) {
+          dailyList.add(DailyForecast(date: d, weatherCode: (codes[i] as num).toInt(), tempMaxC: (maxs[i] as num).toDouble()));
+        }
+      }
+    }
     return WeatherData(
+      daily: dailyList,
       condition: conditionFromWmo(code),
       weatherCode: code,
       temperatureC: (current['temperature_2m'] as num).toDouble(),

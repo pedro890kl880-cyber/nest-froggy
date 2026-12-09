@@ -328,7 +328,6 @@ class _HomeScreenState extends State<HomeScreen> {
             fit: StackFit.expand,
             children: [
               GestureDetector(
-                onTap: weather.cycleScene,
                 onDoubleTap: weather.refresh,
                 onLongPress: () => _openSettings(context),
                 onHorizontalDragEnd: swipe == LocationSwipe.horizontal
