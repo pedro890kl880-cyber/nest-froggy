@@ -147,8 +147,6 @@ class _Controls extends StatelessWidget {
         final s = settings.settings;
         return ListView(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          scrollCacheExtent:
-              isTv ? const ScrollCacheExtent.viewport(6) : null,
           children: [
             LayoutBuilder(
               builder: (context, c) {
@@ -873,10 +871,8 @@ class _AddLocationScreenState extends State<_AddLocationScreen> {
               ),
             Expanded(
               child: ListView(
-                scrollCacheExtent:
                     MediaQuery.navigationModeOf(context) ==
                             NavigationMode.directional
-                        ? const ScrollCacheExtent.viewport(6)
                         : null,
                 children: [
                   for (final r in _results)

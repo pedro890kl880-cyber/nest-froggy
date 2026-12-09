@@ -18,8 +18,7 @@ class DailyForecast {
   final int weatherCode;
   final double tempMaxC;
   const DailyForecast({required this.date, required this.weatherCode, required this.tempMaxC});
-  Map<String, dynamic> toJson() => {'date': date.toIso8601String(), 'weatherCode': weatherCode,
-    'daily': daily.map((d) => d.toJson()).toList(), 'tempMaxC': tempMaxC};
+  Map<String, dynamic> toJson() => {'date': date.toIso8601String(), 'weatherCode': weatherCode, 'tempMaxC': tempMaxC};
   factory DailyForecast.fromJson(Map<String, dynamic> j) => DailyForecast(
     date: DateTime.parse(j['date'] as String),
     weatherCode: (j['weatherCode'] as num).toInt(),
@@ -102,6 +101,7 @@ class WeatherData {
         'sunset': sunset?.toIso8601String(),
         'utcOffsetSeconds': utcOffsetSeconds,
         'fetchedAt': fetchedAt.toIso8601String(),
+        'daily': daily.map((d) => d.toJson()).toList(),
       };
 
   static WeatherData fromJson(Map<String, dynamic> json) => WeatherData(
