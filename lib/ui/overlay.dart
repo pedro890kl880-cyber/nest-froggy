@@ -54,7 +54,7 @@ class _WeatherOverlayState extends State<WeatherOverlay>
   }
 
   String _formatTemp(double celsius) {
-    final val = widget.settings.unit == TemperatureUnit.fahrenheit
+    final val = widget.settings.unit == TempUnit.fahrenheit
         ? (celsius * 9 / 5) + 32
         : celsius;
     return '${val.round()}°';
